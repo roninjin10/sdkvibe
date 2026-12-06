@@ -1,0 +1,21 @@
+export type ChatRequest = { model: string; messages: { role: "user" | "assistant"; content: string }[] }
+export type Completion = { text: string }
+export type ChatChunk = { delta: string }
+export type Embedding = { embedding: number[] }
+export type RateLimited = { message: string }
+
+sdk Gateway {
+  baseUrl "https://ai.example.com"
+  auth header "x-api-key"
+  timeout "30 seconds"
+  retry { maxAttempts 4; baseDelay "100 millis"; respectRetryAfter true; retryOn [429, 503] }
+}
+
+resource chat {
+  endpoint POST "/v1/chat/completions" as complete (body: ChatRequest, headers: { "Idempotency-Key": string }) idempotent: true -> Completion ! RateLimited @ 429
+  sse POST "/v1/chat/completions" as streamChat (body: ChatRequest) -> ChatChunk ! RateLimited @ 429
+}
+
+resource embeddings {
+  endpoint POST "/v1/embeddings" as create (body: { model: string; input: string }, headers: { "Idempotency-Key": string }) idempotent: true -> Embedding ! RateLimited @ 429
+}

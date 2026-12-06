@@ -1,0 +1,23 @@
+export type Issue = { number: number; title: string; state: "open" | "closed" }
+export type IssueList = { items: Issue[]; nextCursor?: string | null }
+export type Release = { id: number; tag_name: string }
+export type NotFound = { message: string }
+export type RateLimited = { message: string }
+
+sdk GitHub {
+  baseUrl "https://github-proxy.example.com"
+  auth bearer "GITHUB_TOKEN"
+  timeout "5 seconds"
+  retry { maxAttempts 3; baseDelay "50 millis"; respectRetryAfter true; retryOn [429, 503] }
+}
+
+resource issues {
+  endpoint GET "/repos/:owner/:repo/issues" as list (path: { owner: string; repo: string }, query?: { state?: "open" | "closed"; cursor?: string }) -> IssueList ! RateLimited @ 429 | NotFound @ 404
+  paginate GET "/repos/:owner/:repo/issues" as listAll (path: { owner: string; repo: string }, query?: { state?: "open" | "closed"; cursor?: string }) cursor "nextCursor" items "items" -> Issue ! RateLimited @ 429 | NotFound @ 404
+  sse GET "/repos/:owner/:repo/issues/events" as watch (path: { owner: string; repo: string }) -> Issue
+}
+
+resource releases {
+  endpoint GET "/repos/:owner/:repo/releases/:id" as get (path: { owner: string; repo: string; id: number }) -> Release ! NotFound @ 404
+  paginate GET "/repos/:owner/:repo/releases" as listAll (path: { owner: string; repo: string }, query?: { cursor?: string }) cursor "nextCursor" items "items" -> Release
+}

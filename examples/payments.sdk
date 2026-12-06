@@ -1,0 +1,22 @@
+export type Charge = { id: string; amount: number; currency: string }
+export type Refund = { id: string; charge: string }
+export type Declined = { message: string }
+export type NotFound = { message: string }
+export type RateLimited = { message: string }
+
+sdk Payments {
+  baseUrl "https://payments.example.com"
+  auth bearer "PAYMENTS_KEY"
+  timeout "10 seconds"
+  retry { maxAttempts 3; baseDelay "200 millis"; respectRetryAfter true; retryOn [429, 500, 502, 503, 504] }
+}
+
+resource charges {
+  endpoint POST "/v1/charges" as create (body: { amount: number; currency: string }, headers: { "Idempotency-Key": string }) idempotent: true -> Charge ! Declined @ 402 | RateLimited @ 429
+  endpoint GET "/v1/charges/:id" as get (path: { id: string }) -> Charge ! NotFound @ 404 | RateLimited @ 429
+  paginate GET "/v1/charges" as listAll (query?: { limit?: number; cursor?: string }) cursor "nextCursor" items "items" -> Charge ! RateLimited @ 429
+}
+
+resource refunds {
+  endpoint POST "/v1/refunds" as create (body: { charge: string }, headers: { "Idempotency-Key": string }) idempotent: true -> Refund ! NotFound @ 404
+}
