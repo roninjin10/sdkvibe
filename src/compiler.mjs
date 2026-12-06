@@ -90,7 +90,7 @@ function lower({ source, fileName }) {
       }
       if (!line || line.startsWith("//")) continue;
       const m =
-        /^(endpoint|paginate|sse)\s+(GET|POST|PUT|PATCH|DELETE|HEAD)\s+"(\/[^"\s]*)"\s+as\s+([a-zA-Z_]\w*)\s*\((.*)\)\s*(.*?)\s*->\s*([^!;]+?)(?:\s*!\s*(.+?))?;?$/.exec(
+        /^(endpoint|paginate|sse)\s+(GET|POST|PUT|PATCH|DELETE|HEAD)\s+"(\/[^"\s]*)"\s+as\s+([a-zA-Z_]\w*)\s*\((.*)\)\s*(.*?)\s*->\s*([^!]+?)(?:\s*!\s*(.+?))?;?$/.exec(
           line,
         );
       if (!m) {
@@ -112,7 +112,13 @@ function lower({ source, fileName }) {
       let options = mods;
       if (kind === "paginate") {
         const p = /^cursor\s+"(\w+)"\s+items\s+"(\w+)"\s*/.exec(mods);
-        if (!p || p[1] === p[2]) {
+        if (
+          !p ||
+          p[1] === p[2] ||
+          !p
+            .slice(1)
+            .every((k) => /^[A-Za-z_]\w*$/.test(k) && k !== "__proto__")
+        ) {
           fail(i, 1000, "Expected cursor and items");
           continue;
         }

@@ -123,7 +123,21 @@ function document(name, c, entries) {
       }
     }
   }
+  // Local declarations get structural schemas. Preserve foreign type names
+  // as annotations rather than emitting dangling JSON pointers.
   const components = { schemas: c.schemas };
+  function link(x) {
+    if (!x || typeof x !== "object") return;
+    if (typeof x.$ref === "string") {
+      const target = x.$ref.split("/").at(-1);
+      if (!Object.hasOwn(c.schemas, target)) {
+        x["x-typescript-type"] = target;
+        delete x.$ref;
+      }
+    }
+    for (const child of Object.values(x)) link(child);
+  }
+  link({ paths, components });
   if (c.auth)
     components.securitySchemes = {
       auth:

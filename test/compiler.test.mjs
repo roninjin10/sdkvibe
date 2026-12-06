@@ -87,3 +87,38 @@ test("typed errors stay on their declaration and user imports are untouched", ()
     [5],
   );
 });
+test("ship transitive TS declarations without depending on source paths", (t) => {
+  const dir = fs.mkdtempSync("contract-");
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync("dist/" + dir, { recursive: true, force: true });
+  });
+  fs.mkdirSync(dir + "/api");
+  fs.writeFileSync(dir + "/id.ts", "export type Id = number");
+  fs.writeFileSync(
+    dir + "/models.ts",
+    'import type {Id} from "./id.js"; export type Row={id:Id}',
+  );
+  const sdk = dir + "/api/" + dir + ".sdk";
+  fs.writeFileSync(
+    sdk,
+    [
+      'import type { Row } from "../models.js"',
+      'sdk Rows { baseUrl "https://rows.example.com" }',
+      "resource rows {",
+      'endpoint GET "/" as get () -> Row',
+      "}",
+    ].join("\n"),
+  );
+  const r = spawnSync(process.execPath, ["bin/sdkvibe.mjs", "build", sdk], {
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const base = "dist/" + dir;
+  assert.doesNotMatch(read(base + "/index.d.ts"), /\.\.\//);
+  assert.equal(
+    fs.readdirSync(base).filter((f) => f.endsWith(".d.ts")).length,
+    4,
+  );
+  assert.doesNotMatch(read(base + "/openapi.json"), /schemas\/Row/);
+});

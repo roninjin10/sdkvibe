@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { declarations } from "../src/declarations.mjs";
 import fs from "node:fs";
 import { basename, dirname, resolve, relative, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,7 +99,7 @@ function pack(m, outDir) {
     name = basename(m.fileName, ".sdk");
   const dest = resolve("dist", name);
   fs.mkdirSync(dest, { recursive: true });
-  const types = read(base + ".d.ts");
+  const types = declarations(base + ".d.ts", outDir, dest);
   buildSync({
     entryPoints: [base + ".js"],
     outfile: join(dest, "index.js"),
@@ -121,12 +122,6 @@ function pack(m, outDir) {
     .find((p) => fs.existsSync(p));
   if (!license) throw Error("Missing runtime license");
   fs.copyFileSync(license, join(dest, "VIBELANG-RUNTIME-LICENSE"));
-  write(join(dest, "index.d.ts"), types);
-  write(join(dest, "index.d.vibe.ts"), types);
-  fs.copyFileSync(
-    join(dirname(base), "__sdkvibe.d.ts"),
-    join(dest, "__sdkvibe.d.ts"),
-  );
   write(join(dest, "openapi.json"), json(m.openapi));
   write(
     join(dest, "package.json"),
@@ -137,7 +132,7 @@ function pack(m, outDir) {
       engines: { node: ">=24" },
       files: [
         "index.js",
-        "*.d.ts",
+        ...types,
         "index.d.vibe.ts",
         "openapi.json",
         "VIBELANG-RUNTIME-LICENSE",
