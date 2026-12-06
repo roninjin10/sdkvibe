@@ -1,0 +1,40 @@
+{
+  "name": "sdkvibe",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Publish typed HTTP clients from VibeLang",
+  "repository": "github:roninjin10/sdkvibe",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "sdkvibe": "./bin/sdkvibe.mjs"
+  },
+  "exports": {
+    "./compiler": "./src/compiler.mjs"
+  },
+  "files": [
+    "src",
+    "bin",
+    "SKILL.md",
+    "docs",
+    "examples"
+  ],
+  "dependencies": {
+    "effect": "4.2.0",
+    "vibelang": "0.0.16",
+    "vibelang-runtime": "0.0.16",
+    "typescript": "5.9.3",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": {
+    "prettier": "3",
+    "@types/node": "24"
+  },
+  "scripts": {
+    "build": "node bin/sdkvibe.mjs build examples/*.sdk",
+    "test": "node --test test/*.test.mjs",
+    "consumer": "bash test/consumer.sh"
+  }
+}
