@@ -69,6 +69,7 @@ function document(name, c, entries) {
     const group = (paths[url] ??= {});
     const key = method.toLowerCase();
     const id = e.group + "_" + e.name;
+    const shared = !!group[key];
     const op = (group[key] ??= {
       operationId: id,
       parameters: [],
@@ -77,6 +78,18 @@ function document(name, c, entries) {
     if (items)
       op["x-pagination"] = { operationId: id, cursor: e.route.cursor, items };
     if (sse) op["x-sse-operation"] = id;
+    if (shared) {
+      for (const param of op.parameters) {
+        const part = param.in === "header" ? "headers" : param.in;
+        if (
+          !e.input.required.includes(part) ||
+          !resolve(e.input.properties[part], c.schemas)?.required?.includes(
+            param.name,
+          )
+        )
+          param.required = false;
+      }
+    }
     op.responses["200"].content[
       sse ? "text/event-stream" : "application/json"
     ] = { schema: output };
@@ -92,6 +105,7 @@ function document(name, c, entries) {
           content: { "application/json": { schema: s } },
         };
       else {
+        if (!["headers", "path", "query"].includes(part)) continue;
         const def = resolve(s, c.schemas);
         for (const [name, schema] of Object.entries(def?.properties ?? {})) {
           const where = part === "headers" ? "header" : part;
@@ -100,7 +114,9 @@ function document(name, c, entries) {
               name,
               in: where,
               required:
-                def.required.includes(name) && e.input.required.includes(part),
+                (!shared || where === "path") &&
+                def.required.includes(name) &&
+                e.input.required.includes(part),
               schema,
             });
         }

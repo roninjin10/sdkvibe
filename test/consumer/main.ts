@@ -3,7 +3,7 @@ import { createClient as ai, type ChatChunk } from "ai-gateway-sdk";
 import {
   createClient as payments,
   type ClientError,
-  SdkError,
+  isClientError,
 } from "payments-sdk";
 import assert from "node:assert/strict";
 
@@ -40,7 +40,7 @@ function describe(e: ClientError): string {
 }
 await assert.rejects(
   payments().charges.get({ path: { id: "missing" } }),
-  (e) => e instanceof SdkError && describe(e as ClientError) === "404 gone",
+  (e) => isClientError(e) && describe(e) === "404 gone",
 );
 if (false) {
   // @ts-expect-error missing repo

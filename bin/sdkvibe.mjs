@@ -27,10 +27,7 @@ function compile(mods) {
     for (const m of mods) {
       const runtime = join(dirname(m.fileName), "__sdkvibe.ts");
       temporary(runtime, read(join(root, "src/runtime.ts")));
-      temporary(
-        m.fileName + ".vibe",
-        m.code.replaceAll('"./runtime.js"', '"./__sdkvibe.js"'),
-      );
+      temporary(m.fileName + ".vibe", m.code);
     }
     const config = join(stage, "tsconfig.json");
     write(
@@ -112,6 +109,18 @@ function pack(m, outDir) {
     external: ["effect", "effect/*", "node:*"],
     legalComments: "inline",
   });
+  const runtimeDir = dirname(
+    fileURLToPath(import.meta.resolve("vibelang-runtime")),
+  );
+  const license = [
+    runtimeDir,
+    dirname(runtimeDir),
+    dirname(dirname(runtimeDir)),
+  ]
+    .map((d) => join(d, "LICENSE"))
+    .find((p) => fs.existsSync(p));
+  if (!license) throw Error("Missing runtime license");
+  fs.copyFileSync(license, join(dest, "VIBELANG-RUNTIME-LICENSE"));
   write(join(dest, "index.d.ts"), types);
   write(join(dest, "index.d.vibe.ts"), types);
   fs.copyFileSync(
@@ -122,9 +131,17 @@ function pack(m, outDir) {
   write(
     join(dest, "package.json"),
     json({
-      name: name + "-sdk",
+      name: name.toLowerCase() + "-sdk",
       version: "0.1.0",
       type: "module",
+      engines: { node: ">=24" },
+      files: [
+        "index.js",
+        "*.d.ts",
+        "index.d.vibe.ts",
+        "openapi.json",
+        "VIBELANG-RUNTIME-LICENSE",
+      ],
       exports: {
         ".": { types: "./index.d.ts", default: "./index.js" },
         "./openapi.json": "./openapi.json",

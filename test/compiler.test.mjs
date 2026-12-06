@@ -67,3 +67,23 @@ test("OpenAPI projects parameters, body, schemas, status codes and shared operat
     "text/event-stream",
   ]);
 });
+test("typed errors stay on their declaration and user imports are untouched", () => {
+  const source = [
+    'import "./runtime.js"',
+    "const pattern = /[{]/",
+    'sdk Demo { baseUrl "https://example.test" }',
+    "resource notes {",
+    'endpoint GET "/" as read () -> string ! Absent @ 404',
+    "}",
+  ].join("\n");
+  const { code, diagnostics } = lower({ source });
+  assert.deepEqual(diagnostics, []);
+  assert.equal(code.split("\n")[0], 'import "./runtime.js"');
+  assert.deepEqual(
+    code
+      .split("\n")
+      .map((s, i) => (s.includes("Absent") ? i + 1 : 0))
+      .filter(Boolean),
+    [5],
+  );
+});

@@ -19,8 +19,21 @@ function starts(source) {
   const K = ts.SyntaxKind,
     positions = new Set(),
     templates = [];
-  let depth = 0;
+  let depth = 0,
+    previous;
   for (let t; (t = scan.scan()) !== K.EndOfFileToken;) {
+    if (
+      t === K.SlashToken &&
+      [
+        K.EqualsToken,
+        K.ReturnKeyword,
+        K.OpenParenToken,
+        K.CommaToken,
+        K.EqualsGreaterThanToken,
+      ].includes(previous)
+    )
+      t = scan.reScanSlashToken();
+    previous = t;
     if (t === K.TemplateHead) templates.push(depth);
     if (t === K.CloseBraceToken && templates.at(-1) === depth) {
       if (scan.reScanTemplateToken(false) === K.TemplateTail) templates.pop();
@@ -99,7 +112,7 @@ function lower({ source, fileName }) {
       let options = mods;
       if (kind === "paginate") {
         const p = /^cursor\s+"(\w+)"\s+items\s+"(\w+)"\s*/.exec(mods);
-        if (!p) {
+        if (!p || p[1] === p[2]) {
           fail(i, 1000, "Expected cursor and items");
           continue;
         }
@@ -244,6 +257,13 @@ function lower({ source, fileName }) {
   const unions = [];
   for (const e of entries) {
     const { i, args, route: r, input, result, kind } = e;
+    if (!input.properties) {
+      fail(i, 1000, "Malformed inputs");
+      continue;
+    }
+    for (const k of Object.keys(input.properties))
+      if (!["path", "query", "headers", "body"].includes(k))
+        fail(i, 1000, "Unknown input " + k);
     const fields = input.properties,
       params = resolve(fields.path, c.schemas);
     const expected = [
@@ -259,6 +279,7 @@ function lower({ source, fileName }) {
     const read = ["GET", "HEAD"].includes(r.method);
     if (read && fields.body) fail(i, 1003, r.method + " cannot declare a body");
     const headers = resolve(fields.headers, c.schemas);
+    if (read && r.idempotent) r.idempotent = false;
     if (
       !read &&
       r.idempotent &&
@@ -275,15 +296,29 @@ function lower({ source, fileName }) {
     const errors = Object.entries(r.errors).map(
       ([status, tag]) => `__S.SdkError<${q(tag)},${status},${tag}>`,
     );
-    unions.push(...errors);
+    if (errors.length) unions.push("__Errors" + i);
     const fn = (e.fn = "__endpoint" + i);
     const head = `function ${fn}(o:__S.Options,i:{${args}} & {signal?:AbortSignal})`;
     const call = `__config,${q(r)},o,i`;
-    const err = errors.join("|") || "never";
+    const err = errors.length ? "__Errors" + i : "never";
     out[i] =
       kind === "paginate"
-        ? `effect ${head.replace("function ", "function* ")} { let cursor:string|undefined; const seen=new Set<string>(); while(true){ const page=try __S.call<{${r.items}:${result}[],${r.cursor}?:string|null},${err}>(${call},cursor); for(const item of page.${r.items}) yield item; const next=page.${r.cursor}; if(!next) return; if(seen.has(next)) throw __S.repeated; seen.add(next); cursor=next; } }`
+        ? `effect ${head.replace("function ", "function* ")} { let cursor:string|undefined; const seen=new Set<string>(); while(true){ const page=try __S.call<{${r.items}:Array<${result}>,${r.cursor}?:string|null},${err}>(${call},cursor); for(const item of page.${r.items}) yield item; const next=page.${r.cursor}; if(!next) return; if(seen.has(next)) throw __S.repeated; seen.add(next); cursor=next; } }`
         : `${head}{ return __S.${r.sse ? "events" : "call"}<${result},${err}>(${call}) }`;
+    if (errors.length) {
+      out[i] += " type " + err + "=" + errors.join("|") + ";";
+      for (const [status, tag] of Object.entries(r.errors)) {
+        const at = lines[i].indexOf(tag, lines[i].lastIndexOf("!"));
+        mark(
+          i,
+          at,
+          out[i].lastIndexOf("," + status + "," + tag + ">") +
+            status.length +
+            2,
+          tag.length,
+        );
+      }
+    }
     if (args)
       mark(
         i,
@@ -326,7 +361,7 @@ function lower({ source, fileName }) {
   }
   if (sdk >= 0)
     out[sdk] =
-      `import * as __S from "./runtime.js"; export { SdkError } from "./runtime.js"; export type ClientError=__S.Failure${[...new Set(unions)].map((x) => "|" + x).join("")}; const __config:__S.Config=${q(c)}; ${factory(false)} ${factory(true)}`;
+      `import * as __S from "./__sdkvibe.js"; export { SdkError } from "./__sdkvibe.js"; export type ClientError=__S.Failure${[...new Set(unions)].map((x) => "|" + x).join("")}; export function isClientError(error:unknown):error is ClientError{return error instanceof __S.SdkError} const __config:__S.Config=${q(c)}; ${factory(false)} ${factory(true)}`;
   lines.forEach((line, i) => {
     if (line && line === out[i]) mark(i, 0, 0, line.length);
   });

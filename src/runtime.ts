@@ -116,7 +116,7 @@ function request(c: Config, r: Route, o: Options, i: Input, cursor?: string) {
     const [kind, name] = c.auth;
     const key =
       o.apiKey ??
-      (kind === "bearer" && true
+      (kind === "bearer"
         ? (globalThis as { process?: { env: Record<string, string> } }).process
             ?.env[name]
         : undefined);

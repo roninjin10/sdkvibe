@@ -1,7 +1,7 @@
 export type ChatRequest = { model: string; messages: { role: "user" | "assistant"; content: string }[] }
 export type Completion = { text: string }
 export type ChatChunk = { delta: string }
-export type Embedding = { embedding: number[] }
+export schema Embedding { readonly embedding: number[] }
 export type RateLimited = { message: string }
 
 sdk Gateway {
