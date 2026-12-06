@@ -316,3 +316,4 @@ export function iterable<I, A, E>(
   return (input: I): AsyncIterable<A> =>
     Stream.toAsyncIterable(Stream.provide(fn(o, input), FetchHttpClient.layer));
 }
+export const repeated = new SdkError("Decode", 0, "Repeated cursor");

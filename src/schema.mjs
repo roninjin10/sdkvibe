@@ -1,0 +1,127 @@
+import ts from "typescript";
+const parse = (text) =>
+  ts.createSourceFile("model.ts", text, ts.ScriptTarget.Latest, true);
+function schema(node) {
+  if (!node) return {};
+  if (ts.isTypeLiteralNode(node) || ts.isInterfaceDeclaration(node))
+    return fields(node.members);
+  if (ts.isArrayTypeNode(node))
+    return { type: "array", items: schema(node.elementType) };
+  if (ts.isTypeOperatorNode(node) || ts.isParenthesizedTypeNode(node))
+    return schema(node.type);
+  if (ts.isUnionTypeNode(node)) return { anyOf: node.types.map(schema) };
+  if (ts.isLiteralTypeNode(node)) {
+    const literal = node.literal;
+    if (ts.isStringLiteral(literal)) return { const: literal.text };
+    try {
+      return { const: JSON.parse(literal.getText()) };
+    } catch {
+      return {};
+    }
+  }
+  if (ts.isTypeReferenceNode(node)) {
+    const name = node.typeName.getText();
+    if (["Array", "ReadonlyArray"].includes(name))
+      return { type: "array", items: schema(node.typeArguments?.[0]) };
+    return { $ref: `#/components/schemas/${name}` };
+  }
+  const type = node.getText();
+  return ["string", "number", "boolean", "object"].includes(type)
+    ? { type }
+    : {};
+}
+function fields(members) {
+  const properties = Object.create(null),
+    required = [];
+  for (const m of members) {
+    if (!ts.isPropertySignature(m)) continue;
+    const key = m.name.text;
+    properties[key] = schema(m.type);
+    if (!m.questionToken) required.push(key);
+  }
+  return { type: "object", properties, required };
+}
+function models(source) {
+  const defs = Object.create(null);
+  for (const node of parse(
+    source.replace(
+      /^(\s*(?:export\s+)?)schema\s+(?:error\s+)?(\w+)\s*\{/gm,
+      "$1interface $2 {",
+    ),
+  ).statements) {
+    if (ts.isTypeAliasDeclaration(node))
+      defs[node.name.text] = schema(node.type);
+    if (ts.isInterfaceDeclaration(node)) defs[node.name.text] = schema(node);
+  }
+  return defs;
+}
+function shape(text) {
+  return schema(parse("type T = " + text).statements[0].type);
+}
+function resolve(s, defs) {
+  return s?.$ref ? defs[s.$ref.split("/").at(-1)] : s;
+}
+function document(name, c, entries) {
+  const paths = Object.create(null);
+  for (const e of entries) {
+    const { method, path, errors, output, sse, items } = e.route;
+    const url = path.replace(/:(\w+)/g, "{$1}");
+    const group = (paths[url] ??= {});
+    const key = method.toLowerCase();
+    const id = e.group + "_" + e.name;
+    const op = (group[key] ??= {
+      operationId: id,
+      parameters: [],
+      responses: { 200: { description: "Success", content: {} } },
+    });
+    if (items)
+      op["x-pagination"] = { operationId: id, cursor: e.route.cursor, items };
+    if (sse) op["x-sse-operation"] = id;
+    op.responses["200"].content[
+      sse ? "text/event-stream" : "application/json"
+    ] = { schema: output };
+    for (const [status, tag] of Object.entries(errors))
+      op.responses[status] = {
+        description: tag,
+        content: { "application/json": { schema: shape(tag) } },
+      };
+    for (const [part, s] of Object.entries(e.input.properties)) {
+      if (part === "body")
+        op.requestBody = {
+          required: e.input.required.includes(part),
+          content: { "application/json": { schema: s } },
+        };
+      else {
+        const def = resolve(s, c.schemas);
+        for (const [name, schema] of Object.entries(def?.properties ?? {})) {
+          const where = part === "headers" ? "header" : part;
+          if (!op.parameters.some((x) => x.in === where && x.name === name))
+            op.parameters.push({
+              name,
+              in: where,
+              required:
+                def.required.includes(name) && e.input.required.includes(part),
+              schema,
+            });
+        }
+      }
+    }
+  }
+  const components = { schemas: c.schemas };
+  if (c.auth)
+    components.securitySchemes = {
+      auth:
+        c.auth[0] === "bearer"
+          ? { type: "http", scheme: "bearer" }
+          : { type: "apiKey", in: "header", name: c.auth[1] },
+    };
+  return {
+    openapi: "3.1.0",
+    info: { title: name, version: "1.0.0" },
+    servers: [{ url: c.baseUrl }],
+    paths,
+    components,
+    ...(c.auth ? { security: [{ auth: [] }] } : {}),
+  };
+}
+export { models, shape, resolve, document };
