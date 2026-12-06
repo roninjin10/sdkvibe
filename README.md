@@ -1,0 +1,95 @@
+# SdkVibe
+
+[![CI](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml)
+
+Write one `.sdk` module. Ship an ESM package with a Promise client, an Effect client, TypeScript declarations and an OpenAPI 3.1 document. Your users install the SDK. Its only declared runtime dependency is Effect 4.2.0.
+
+## Author a client
+
+Use Node 24 and run `npm ci` in this checkout. Save these 30 lines as `tracker.sdk`.
+
+```ts
+export type Issue = {
+  number: number
+  title: string
+}
+
+export type NotFound = {
+  message: string
+}
+
+sdk Tracker {
+  baseUrl "https://tracker.example.com"
+  auth bearer "TRACKER_KEY"
+  timeout "10 seconds"
+  retry {
+    maxAttempts 3
+    baseDelay "200 millis"
+    respectRetryAfter true
+    retryOn [429, 502, 503, 504]
+  }
+}
+
+resource issues {
+  endpoint GET "/issues/:id" as get (path: { id: number }) -> Issue ! NotFound @ 404
+
+  paginate GET "/issues" as listAll (query?: { cursor?: string }) cursor "nextCursor" items "items" -> Issue
+
+  sse GET "/issues/events" as watch () -> Issue
+}
+
+export effect function version() { return "v1" }
+```
+
+```sh
+node bin/sdkvibe.mjs check tracker.sdk
+node bin/sdkvibe.mjs build tracker.sdk
+npm pack ./dist/tracker
+```
+
+## Consume it in plain TypeScript
+
+Install the tarball in a separate ESM project with `npm install /path/to/tracker-sdk-0.1.0.tgz`. Supply the URL of a service implementing the contract. The example domain is a placeholder.
+
+```ts
+import { createClient, isClientError } from "tracker-sdk"
+
+const client = createClient({ apiKey: process.env.TRACKER_KEY })
+try {
+  const issue = await client.issues.get({ path: { id: 7 } })
+  console.log(issue.title)
+  for await (const item of client.issues.listAll({})) console.log(item.number)
+} catch (error) {
+  if (!isClientError(error) || error._tag !== "NotFound") throw error
+  console.log(error.status, error.body.message) // 404, string
+}
+```
+
+No Vibe compiler, runtime package, loader, editor extension or TypeScript plugin is required. [The consumer fixture](test/consumer/main.ts) compiles and executes packed clients with stock TypeScript and full declaration checking.
+
+## Use Effect directly
+
+```ts
+import { Effect } from "effect"
+import { FetchHttpClient } from "effect/http"
+import { createEffectClient } from "tracker-sdk"
+
+const request = createEffectClient().issues.get({ path: { id: 7 } })
+const issue = await Effect.runPromise(Effect.provide(request, FetchHttpClient.layer))
+```
+
+## Explore and verify
+
+- [Payments](examples/payments.sdk) pairs charges and refunds with required idempotency keys.
+- [GitHub](examples/github.sdk) models an issues and releases proxy with cursor envelopes and SSE.
+- [AI gateway](examples/ai-gateway.sdk) combines JSON completions, streamed chat and embeddings.
+
+These are illustrative services with local test doubles. They do not target vendor accounts.
+
+```sh
+npm run build
+npm test
+npm run consumer
+```
+
+Read the [language reference](docs/language.md), [agent instructions](SKILL.md) and [verification record](docs/evidence/README.md).

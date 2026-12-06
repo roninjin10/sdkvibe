@@ -22,3 +22,5 @@ jobs:
       - name: Pack all clients and run stock tsc with no Vibe packages
         run: npm run consumer
 
+      - name: Install the packed CLI and build the README example
+        run: bash test/package.sh
