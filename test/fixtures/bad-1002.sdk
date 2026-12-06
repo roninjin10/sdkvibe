@@ -1,0 +1,4 @@
+sdk Bad { baseUrl "http://localhost" }
+resource tests {
+endpoint GET "/:id" as get (path: { wrong: string }) -> string
+}

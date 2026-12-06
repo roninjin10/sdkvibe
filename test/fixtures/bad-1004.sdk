@@ -1,0 +1,1 @@
+sdk Broken { baseUrl "https://test.example"; retry { maxAttempts 0; retryOn [600] } }

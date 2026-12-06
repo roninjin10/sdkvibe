@@ -1,0 +1,4 @@
+sdk Bad { baseUrl "http://localhost" }
+resource tests {
+endpoint POST "/" as pay (headers: { "Idempotency-Key"?: string }) idempotent: true -> string
+}
