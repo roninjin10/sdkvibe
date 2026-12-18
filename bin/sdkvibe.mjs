@@ -142,7 +142,7 @@ function pack(m, outDir) {
         "./openapi.json": "./openapi.json",
       },
       types: "./index.d.ts",
-      dependencies: { effect: "4.2.0" },
+      dependencies: { effect: "4.2.1" },
     }),
   );
   console.log(relative(".", dest));

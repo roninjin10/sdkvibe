@@ -5,7 +5,7 @@ description: Author, check, build and test .sdk VibeLang modules for public Type
 
 # SdkVibe
 
-Use Node 24. Run `npm ci` in the source checkout and use `node bin/sdkvibe.mjs`. With the package installed use `npx sdkvibe`. Read [the language reference](docs/language.md).
+Use Node 26.15.1. Run `npm ci` in the source checkout and use `node bin/sdkvibe.mjs`. With the package installed use `npx sdkvibe`. Read [the language reference](docs/language.md).
 
 1. Choose the closest example in `examples/`. Keep public JSON models in the module as exported types or structural schemas. Leave computations in ordinary TypeScript or Vibe functions.
 2. Set one HTTP(S) base URL, an auth scheme and a finite timeout. Use an environment variable name for bearer credentials. Keep secrets out of source and generated artifacts.

@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml)
 
-Write one `.sdk` module. Ship an ESM package with a Promise client, an Effect client, TypeScript declarations and an OpenAPI 3.1 document. Your users install the SDK. Its only declared runtime dependency is Effect 4.2.0.
+Write one `.sdk` module. Ship an ESM package with a Promise client, an Effect client, TypeScript declarations and an OpenAPI 3.1 document. Your users install the SDK. Its only declared runtime dependency is Effect 4.2.1.
 
 ## Author a client
 
-Use Node 24 and run `npm ci` in this checkout. Save these 30 lines as `tracker.sdk`.
+Use Node 26.15.1 and run `npm ci` in this checkout. Save these 30 lines as `tracker.sdk`.
 
 ```ts
 export type Issue = {

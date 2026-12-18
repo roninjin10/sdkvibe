@@ -6,7 +6,7 @@
   "repository": "github:roninjin10/sdkvibe",
   "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=26.15.1"
   },
   "bin": {
     "sdkvibe": "./bin/sdkvibe.mjs"
@@ -22,15 +22,15 @@
     "examples"
   ],
   "dependencies": {
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "vibelang": "0.0.16",
     "vibelang-runtime": "0.0.16",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "esbuild": "0.28.2"
   },
   "devDependencies": {
-    "prettier": "3",
-    "@types/node": "24"
+    "prettier": "3.10.3",
+    "@types/node": "26.6.12"
   },
   "scripts": {
     "build": "node bin/sdkvibe.mjs build examples/*.sdk",
