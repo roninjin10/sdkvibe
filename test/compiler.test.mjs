@@ -5,13 +5,55 @@ import { spawnSync } from "node:child_process";
 import { lower } from "../src/compiler.mjs";
 import { models } from "../src/schema.mjs";
 const read = (fileName) => fs.readFileSync(fileName, "utf8");
-for (let n = 1001; n <= 1006; n++) {
+for (const [n, lines] of Object.entries({
+  1001: [1],
+  1002: [3],
+  1003: [3],
+  1004: [1, 1], // maxAttempts and retryOn are both invalid.
+  1005: [4],
+  1006: [3],
+})) {
   test("SK" + n, () => {
     const fileName = `test/fixtures/bad-${n}.sdk`;
     const { diagnostics } = lower({ fileName, source: read(fileName) });
-    assert.equal(diagnostics[0].code, "SK" + n);
+    assert.deepEqual(
+      diagnostics.map(({ code, line }) => [code, line]),
+      lines.map((line) => ["SK" + n, line]),
+    );
   });
 }
+
+test("retry and timeout limits are checked independently", () => {
+  const check = (option, expected) => {
+    const source = [
+      "sdk Demo {",
+      'baseUrl "https://example.test"',
+      option,
+      "}",
+    ].join("\n");
+    assert.deepEqual(
+      lower({ source }).diagnostics.map(({ code, line }) => [code, line]),
+      expected,
+      option,
+    );
+  };
+  for (const option of [
+    'timeout "1 ms"',
+    'timeout "2147483647 ms"',
+    'retry { maxAttempts 1; baseDelay "0 ms" }',
+    'retry { maxAttempts 32; retryOn [100, 599] }',
+  ]) check(option, []);
+  for (const option of [
+    'timeout "0 ms"',
+    'timeout "2147483648 ms"',
+    'retry { baseDelay "2147483648 ms" }',
+    "retry { maxAttempts 1.5 }",
+    "retry { maxAttempts 33 }",
+    "retry { retryOn [99, 503] }",
+    "retry { retryOn [429, 600] }",
+  ]) check(option, [["SK1004", 3]]);
+});
+
 test("vibe type error points at original .sdk line and column", () => {
   const file = "test/fixtures/bad-vibe.sdk";
   const col = read(file).split("\n")[2].indexOf("MissingType") + 1;
@@ -79,6 +121,36 @@ test("OpenAPI projects parameters, body, schemas, status codes and shared operat
     "text/event-stream",
   ]);
 });
+test("shared JSON and SSE routes require only common parameters in either order", () => {
+  const json = 'endpoint POST "/rooms/:id" as send (path: { id: string }, headers: { common: string; json: string }) -> string';
+  const stream = 'sse POST "/rooms/:id" as watch (path: { id: string }, headers: { common: string; stream: string }) -> number';
+  for (const routes of [[json, stream], [stream, json]]) {
+    const source = [
+      'sdk Demo { baseUrl "https://example.test" }',
+      "resource rooms {",
+      ...routes,
+      "}",
+    ].join("\n");
+    const { diagnostics, openapi } = lower({ source });
+    assert.deepEqual(diagnostics, []);
+    const post = openapi.paths["/rooms/{id}"].post;
+    assert.deepEqual(
+      post.parameters.map((p) => [p.in, p.name, p.required]).sort(),
+      [
+        ["header", "common", true],
+        ["header", "json", false],
+        ["header", "stream", false],
+        ["path", "id", true],
+      ],
+    );
+    assert.deepEqual(post.responses["200"].content, {
+      "application/json": { schema: { type: "string" } },
+      "text/event-stream": { schema: { type: "number" } },
+    });
+    assert.equal(post["x-sse-operation"], "rooms_watch");
+  }
+});
+
 test("typed errors stay on their declaration and user imports are untouched", () => {
   const source = [
     'import "./runtime.js"',
