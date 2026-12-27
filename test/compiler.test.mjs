@@ -27,6 +27,17 @@ test("pure lowering, unchanged Vibe expressions and accurate segments", () => {
   const untouched =
     'const retry = (auth: string) => auth\n/*\nsdk Comment {\n}\n*/\nconst text = `\nresource fake {\n}\n`\neffect function sdk(){ return retry("resource") }\n';
   assert.equal(lower({ source: untouched }).code, untouched);
+  const nestedTemplate = [
+    "const text = `outer ${",
+    "  `",
+    "resource fake {",
+    "}",
+    "`",
+    "}`;",
+  ].join("\n");
+  const nestedResult = lower({ source: nestedTemplate });
+  assert.equal(nestedResult.code, nestedTemplate);
+  assert.deepEqual(nestedResult.diagnostics, []);
   for (const file of fs.readdirSync("examples")) {
     const source = untouched + read("examples/" + file);
     const a = lower({ source });
