@@ -1,10 +1,10 @@
 # The .sdk language
 
-SdkVibe 0.1 targets VibeLang 0.0.16 and Effect 4.2.0. A file is a Vibe module with two additional top-level declarations. All computations keep TypeScript or Vibe syntax. A variable named `retry`, an `effect function`, imports and ordinary expressions pass through. See [a complete example](../examples/github.sdk).
+SdkVibe 0.1 targets VibeLang 0.0.16 and Effect 4.2.1. A file is a Vibe module with two additional top-level declarations. All computations keep TypeScript or Vibe syntax. A variable named `retry`, an `effect function`, imports and ordinary expressions pass through. See [a complete example](../examples/github.sdk).
 
 ## Commands
 
-Use Node 24. From a project with the authoring package installed, run `npx sdkvibe`. In this checkout substitute `node bin/sdkvibe.mjs`.
+Use Node 26.15.1 or later. From a project with the authoring package installed, run `npx sdkvibe`. In this checkout substitute `node bin/sdkvibe.mjs`.
 
 | Command | Contract |
 | --- | --- |
@@ -52,7 +52,7 @@ resource charges {
 }
 ```
 
-Call a method with one object, using `{}` for empty input. Supported methods are GET, HEAD, POST, PUT, PATCH and DELETE. Path fields are required and encoded as individual components. Use scalar query parameters and string headers. The body uses JSON. Declare `void` for an empty response. Each input also accepts `signal?: AbortSignal`.
+Call a method with one object, using `{}` for empty input. Supported methods are GET, HEAD, POST, PUT, PATCH and DELETE. Path fields are required and encoded as individual components. Use scalar query parameters and string headers. Null and undefined query values and headers are omitted. The body uses JSON. Declare `void` for an empty response. Each input also accepts `signal?: AbortSignal`.
 
 A paginator follows the named response cursor in the next request's `cursor` query parameter. It emits the named array one item at a time. Missing, null and empty cursors finish the stream. A repeated cursor fails with Decode. The generated VIP-21 producer is cold and uses Vibe's bounded queue, so it can read slightly ahead of the consumer.
 

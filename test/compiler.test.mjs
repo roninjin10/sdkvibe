@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { lower } from "../src/compiler.mjs";
+import { models } from "../src/schema.mjs";
 const read = (fileName) => fs.readFileSync(fileName, "utf8");
 for (let n = 1001; n <= 1006; n++) {
   test("SK" + n, () => {
@@ -85,6 +86,73 @@ test("typed errors stay on their declaration and user imports are untouched", ()
       .map((s, i) => (s.includes("Absent") ? i + 1 : 0))
       .filter(Boolean),
     [5],
+  );
+});
+for (const line of [
+  "const patterns = [/[{]/]",
+  'const eq = x === /[{]/.source',
+  'const sum = x + /[{]/.source',
+  'const slash = [/=\x7b/]',
+  "const table = { open: /[{]/ }",
+  'const closed = !/[{]/.test("")',
+  'const both = true && /[{]/.test("")',
+  'const either = false || /[{]/.test("")',
+  "const fallback = null ?? /[{]/",
+  "const pick = true ? /[{]/ : null",
+  "const half = (x?: number) => { return x! / 2 }",
+])
+  test("declarations survive: " + line, () => {
+    const { diagnostics, openapi } = lower({
+      source: [
+        line,
+        'sdk Demo { baseUrl "https://example.test" }',
+        "resource notes {",
+        'endpoint GET "/" as read () -> string',
+        "}",
+      ].join("\n"),
+    });
+    assert.deepEqual(diagnostics, []);
+    assert.deepEqual(Object.keys(openapi.paths), ["/"]);
+  });
+test("keyof is left unconstrained while readonly arrays keep their shape", () => {
+  const defs = models(
+    [
+      "type Issue = { title: string }",
+      "type Field = keyof Issue",
+      "type Tags = readonly string[]",
+    ].join("\n"),
+  );
+  assert.deepEqual(defs.Field, {});
+  assert.deepEqual(defs.Tags, { type: "array", items: { type: "string" } });
+});
+test("chained aliases resolve for path, query and header inputs", () => {
+  const lowered = (path) =>
+    lower({
+      source: [
+        "type Key = { id: number }",
+        "type Path = Key",
+        "type Filter = { state?: string }",
+        "type Query = Filter",
+        "type Token = string",
+        'type Keyed = { "Idempotency-Key": Token }',
+        "type Head = Keyed",
+        "type Loop = Back",
+        "type Back = Loop",
+        'sdk Demo { baseUrl "https://example.test" }',
+        "resource notes {",
+        `endpoint POST "/notes/:id" as save (path: ${path}, query?: Query, headers: Head) idempotent: true -> string`,
+        "}",
+      ].join("\n"),
+    });
+  const { diagnostics, openapi } = lowered("Path");
+  assert.deepEqual(diagnostics, []);
+  assert.deepEqual(
+    openapi.paths["/notes/{id}"].post.parameters.map((p) => p.name),
+    ["id", "state", "Idempotency-Key"],
+  );
+  assert.deepEqual(
+    lowered("Loop").diagnostics.map((d) => d.code),
+    ["SK1002"],
   );
 });
 test("ship transitive TS declarations without depending on source paths", (t) => {

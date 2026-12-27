@@ -18,22 +18,40 @@ function starts(source) {
   );
   const K = ts.SyntaxKind,
     positions = new Set(),
-    templates = [];
+    templates = [],
+    // An expression must follow these tokens, so a slash starts a regex.
+    operand = new Set([
+      K.EqualsToken,
+      K.EqualsEqualsToken,
+      K.EqualsEqualsEqualsToken,
+      K.ExclamationEqualsToken,
+      K.ExclamationEqualsEqualsToken,
+      K.PlusToken,
+      K.MinusToken,
+      K.ThrowKeyword,
+      K.SemicolonToken,
+      K.ReturnKeyword,
+      K.OpenParenToken,
+      K.CommaToken,
+      K.EqualsGreaterThanToken,
+      K.OpenBracketToken,
+      K.ColonToken,
+      K.QuestionToken,
+      K.ExclamationToken,
+      K.AmpersandAmpersandToken,
+      K.BarBarToken,
+      K.QuestionQuestionToken,
+    ]);
   let depth = 0,
     previous;
   for (let t; (t = scan.scan()) !== K.EndOfFileToken;) {
     if (
-      t === K.SlashToken &&
-      [
-        K.EqualsToken,
-        K.ReturnKeyword,
-        K.OpenParenToken,
-        K.CommaToken,
-        K.EqualsGreaterThanToken,
-      ].includes(previous)
+      (t === K.SlashToken || t === K.SlashEqualsToken) &&
+      (previous === undefined || operand.has(previous))
     )
       t = scan.reScanSlashToken();
-    previous = t;
+    // After a postfix non-null `!`, a slash still means division.
+    if (t !== K.ExclamationToken || operand.has(previous)) previous = t;
     if (t === K.TemplateHead) templates.push(depth);
     if (t === K.CloseBraceToken && templates.at(-1) === depth) {
       if (scan.reScanTemplateToken(false) === K.TemplateTail) templates.pop();
@@ -294,7 +312,7 @@ function lower({ source, fileName }) {
         headers?.required?.some(
           (k) =>
             k.toLowerCase() === "idempotency-key" &&
-            headers.properties[k].type === "string",
+            resolve(headers.properties[k], c.schemas)?.type === "string",
         )
       )
     )

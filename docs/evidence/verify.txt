@@ -1,11 +1,11 @@
-Cloudflare Sandbox, 2026-12-06, source ed280a8d4f0a5e499997fd6a29eb00c3d2e98692
-v24.22.2
-sdkvibe@0.1.0 /work/repo
-├── @types/node@24.19.4
-├── effect@4.2.0
+Cloudflare Sandbox job 8ea06052f71212f4ac4c1838, 2026-12-27 UTC
+v26.15.1
+sdkvibe@0.1.0 /work
+├── @types/node@26.6.12
+├── effect@4.2.1
 ├── esbuild@0.28.2
-├── prettier@3.10.2
-├── typescript@5.9.3
+├── prettier@3.10.3
+├── typescript@6.0.3
 ├── vibelang-runtime@0.0.16
 └── vibelang@0.0.16
 
@@ -20,44 +20,58 @@ dist/payments
 > sdkvibe@0.1.0 test
 > node --test test/*.test.mjs
 
-exponential [ 0, 200, 600 ] 56ms wall
-✔ exponential (58.02001ms)
-Retry-After [ 0, 12000 ] 3ms wall
-✔ Retry-After (3.528623ms)
-no retry 400 [ 0 ] 3ms wall
-✔ no retry 400 (2.888303ms)
+exponential [ 0, 200, 600 ] 58ms wall
+✔ exponential (60.180152ms)
+Retry-After [ 0, 12000 ] 4ms wall
+✔ Retry-After (4.041833ms)
+no retry 400 [ 0 ] 2ms wall
+✔ no retry 400 (2.605852ms)
 no retry 404 [ 0 ] 2ms wall
-✔ no retry 404 (1.821701ms)
+✔ no retry 404 (1.876381ms)
 attempt deadlines interrupt [ 0, 10200, 20600 ] 5ms wall
-✔ attempt deadlines interrupt (5.490695ms)
+✔ attempt deadlines interrupt (4.908844ms)
 cancel while pending [ 0 ] 2ms wall
-✔ cancel while pending (2.940473ms)
-unkeyed POST never replays [ 0 ] 3ms wall
-✔ unkeyed POST never replays (3.408363ms)
-✔ SK1001 (5.317805ms)
-✔ SK1002 (3.398543ms)
-✔ SK1003 (0.814461ms)
-✔ SK1004 (0.690501ms)
-✔ SK1005 (1.00662ms)
-✔ SK1006 (1.079612ms)
-✔ vibe type error points at original .sdk line and column (678.128098ms)
-✔ pure lowering, unchanged Vibe expressions and accurate segments (29.145896ms)
-✔ OpenAPI projects parameters, body, schemas, status codes and shared operations (0.849571ms)
-✔ typed errors stay on their declaration and user imports are untouched (1.704352ms)
-✔ ship transitive TS declarations without depending on source paths (923.861927ms)
-✔ 429, 503, two cursor pages, escaping and bearer auth (1169.248787ms)
-✔ keyed POST preserves key and body across retries, malformed payload fails closed (223.93069ms)
-✔ SSE split frames and socket close on abort (21.055697ms)
-✔ SSE split frames and socket close on return (12.297641ms)
-✔ SSE split frames and socket close on fiber (12.0653ms)
-ℹ tests 23
+✔ cancel while pending (2.181142ms)
+unkeyed POST never replays [ 0 ] 2ms wall
+✔ unkeyed POST never replays (2.450102ms)
+✔ SK1001 (4.556674ms)
+✔ SK1002 (3.357723ms)
+✔ SK1003 (0.893551ms)
+✔ SK1004 (0.830851ms)
+✔ SK1005 (1.430711ms)
+✔ SK1006 (0.959481ms)
+✔ vibe type error points at original .sdk line and column (641.703857ms)
+✔ pure lowering, unchanged Vibe expressions and accurate segments (21.783288ms)
+✔ OpenAPI projects parameters, body, schemas, status codes and shared operations (0.62418ms)
+✔ typed errors stay on their declaration and user imports are untouched (1.440271ms)
+✔ declarations survive: const patterns = [/[{]/] (0.599381ms)
+✔ declarations survive: const eq = x === /[{]/.source (0.71749ms)
+✔ declarations survive: const sum = x + /[{]/.source (0.34983ms)
+✔ declarations survive: const slash = [/={/] (0.36883ms)
+✔ declarations survive: const table = { open: /[{]/ } (0.536871ms)
+✔ declarations survive: const closed = !/[{]/.test("") (0.5502ms)
+✔ declarations survive: const both = true && /[{]/.test("") (0.38541ms)
+✔ declarations survive: const either = false || /[{]/.test("") (0.32205ms)
+✔ declarations survive: const fallback = null ?? /[{]/ (0.2527ms)
+✔ declarations survive: const pick = true ? /[{]/ : null (0.413141ms)
+✔ declarations survive: const half = (x?: number) => { return x! / 2 } (0.61584ms)
+✔ keyof is left unconstrained while readonly arrays keep their shape (0.31975ms)
+✔ chained aliases resolve for path, query and header inputs (1.503352ms)
+✔ ship transitive TS declarations without depending on source paths (777.331672ms)
+✔ 429, 503, two cursor pages, escaping and bearer auth (1193.456488ms)
+✔ keyed POST preserves key and body across retries, malformed payload fails closed (222.52323ms)
+✔ undefined and null headers are omitted, including the required key (5.080405ms)
+✔ SSE split frames and socket close on abort (15.120173ms)
+✔ SSE split frames and socket close on return (9.973689ms)
+✔ SSE split frames and socket close on fiber (9.092788ms)
+ℹ tests 37
 ℹ suites 0
-ℹ pass 23
+ℹ pass 37
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1993.734979
+ℹ duration_ms 1819.068621
 
 > sdkvibe@0.1.0 consumer
 > bash test/consumer.sh
@@ -66,24 +80,45 @@ github-sdk-0.1.0.tgz
 ai-gateway-sdk-0.1.0.tgz
 payments-sdk-0.1.0.tgz
 
-added 7 packages in 3s
-tmp.Mn0EMeZhtb@ /tmp/tmp.Mn0EMeZhtb
-├─┬ @types/node@24.19.4
-│ └── undici-types@7.24.6
+added 8 packages in 3s
+tmp.Vl0PXM81Sx@ /tmp/tmp.Vl0PXM81Sx
+├─┬ @types/node@26.6.12
+│ └── undici-types@8.9.0
 ├─┬ ai-gateway-sdk@0.1.0
-│ └── effect@4.2.0
+│ └── effect@4.2.1
 ├─┬ github-sdk@0.1.0
-│ └── effect@4.2.0 deduped
+│ └── effect@4.2.1 deduped
 ├─┬ payments-sdk@0.1.0
-│ └── effect@4.2.0 deduped
-└── typescript@5.9.3
+│ └── effect@4.2.1 deduped
+└─┬ typescript@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-aix-ppc64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-android-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-darwin-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-darwin-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-freebsd-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-freebsd-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-arm@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-loong64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-mips64el@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-ppc64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-riscv64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-linux-s390x@7.1.2
+  ├── @typescript/typescript-linux-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-netbsd-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-netbsd-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-openbsd-arm64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-openbsd-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-sunos-x64@7.1.2
+  ├── UNMET OPTIONAL DEPENDENCY @typescript/typescript-win32-arm64@7.1.2
+  └── UNMET OPTIONAL DEPENDENCY @typescript/typescript-win32-x64@7.1.2
 
-zero Vibe packages in /tmp/tmp.Mn0EMeZhtb
-Version 5.9.3
+zero Vibe packages in /tmp/tmp.Vl0PXM81Sx
+Version 7.1.2
 stock tsc + Node passed [ 'strict', 'hello' ]
 sdkvibe-0.1.0.tgz
 
-added 16 packages in 5s
+added 16 packages in 4s
 dist/tracker
 [ 'get', 'listAll', 'watch' ]
 tracker-sdk-0.1.0.tgz

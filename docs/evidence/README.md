@@ -1,8 +1,8 @@
 # Verification record
 
-On 2026-12-06, Cloudflare Sandbox job `8ce77d257541dd1e28c70be1` built all three packages and passed 23 tests plus the isolated consumer at [ed280a8](https://github.com/roninjin10/sdkvibe/commit/ed280a8). [GitHub Actions](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml) independently runs these checks on main and pull requests. See [verify.txt](verify.txt) for a fresh run including the installed CLI.
+Cloudflare Sandbox job `8ea06052f71212f4ac4c1838` built all three packages on Node 26.15.1 and passed 37 tests, the isolated consumer and the installed CLI on December 27, 2026 UTC. [Read the results](verify.txt). [GitHub Actions](https://github.com/roninjin10/sdkvibe/actions/workflows/ci.yml) runs the same checks on main and pull requests.
 
-## Reproduce on Node 24
+## Reproduce on Node 26.15.1
 
 ```sh
 npm ci
@@ -21,6 +21,6 @@ bash test/package.sh
 | [Consumer](../../test/consumer.sh) | Any Vibe package in the fresh install, invalid stock declarations, lost negative type tests, incorrect page, chunk or 404 payload |
 | [Author installation](../../test/package.sh) | Packed CLI cannot compile the README, prompt differs from SKILL.md, or printed OpenAPI differs from packaged JSON |
 
-The downstream test runs in a fresh system temporary directory outside the checkout. It installs the three npm tarballs with lifecycle scripts disabled and uses its own TypeScript 5.9.3 binary with strict checking and `skipLibCheck: false`. Fetch doubles keep it offline after installation. The loopback suite separately exercises real network I/O. No vendor API credentials or live vendor calls are needed.
+The downstream test runs in a fresh system temporary directory outside the checkout. It installs the three npm tarballs with lifecycle scripts disabled and uses its own TypeScript 7.1.2 binary with strict checking and `skipLibCheck: false`. Fetch doubles keep it offline after installation. The loopback suite separately exercises real network I/O. No vendor API credentials or live vendor calls are needed.
 
 Wall times vary. The assertions compare virtual timestamps and count interrupted attempts. The loopback test deliberately waits a real second for the server's retry instruction.

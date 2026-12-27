@@ -83,6 +83,30 @@ test("keyed POST preserves key and body across retries, malformed payload fails 
     ["k1", JSON.stringify(body)],
   ]);
 });
+test("undefined and null headers are omitted, including the required key", async (t) => {
+  const requests = [];
+  const opts = await server(t, (req, res) => {
+    requests.push(req.headers);
+    res.end("{}");
+  });
+  const create = (headers) =>
+    payments(opts).charges.create({
+      body: { amount: 1, currency: "usd" },
+      headers,
+    });
+  await assert.rejects(
+    create({ "Idempotency-Key": "k1", "X-Trace": undefined, "X-Span": null }),
+    { _tag: "Decode" },
+  );
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]["idempotency-key"], "k1");
+  assert.ok(!("x-trace" in requests[0]));
+  assert.ok(!("x-span" in requests[0]));
+  await assert.rejects(create({ "Idempotency-Key": undefined }), {
+    _tag: "InvalidRequest",
+  });
+  assert.equal(requests.length, 1);
+});
 const body = { model: "m", messages: [] };
 for (const mode of ["abort", "return", "fiber"]) {
   test(

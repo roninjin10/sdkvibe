@@ -109,7 +109,12 @@ function request(c: Config, r: Route, o: Options, i: Input, cursor?: string) {
   for (const [key, value] of Object.entries(i.query ?? {}))
     if (value != null) url.searchParams.set(key, String(value));
   if (cursor != null) url.searchParams.set("cursor", cursor);
-  const headers = new Headers(i.headers as HeadersInit);
+  const given: object = i.headers ?? {};
+  const headers = new Headers(
+    Symbol.iterator in given
+      ? (given as HeadersInit)
+      : Object.entries(given).filter(([, value]) => value != null),
+  );
   if (r.idempotent && !headers.get("idempotency-key"))
     throw Error("Missing Idempotency-Key");
   if (c.auth) {

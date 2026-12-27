@@ -7,6 +7,11 @@ function schema(node) {
     return fields(node.members);
   if (ts.isArrayTypeNode(node))
     return { type: "array", items: schema(node.elementType) };
+  if (
+    ts.isTypeOperatorNode(node) &&
+    node.operator !== ts.SyntaxKind.ReadonlyKeyword
+  )
+    return {};
   if (ts.isTypeOperatorNode(node) || ts.isParenthesizedTypeNode(node))
     return schema(node.type);
   if (ts.isUnionTypeNode(node)) return { anyOf: node.types.map(schema) };
@@ -59,7 +64,12 @@ function shape(text) {
   return schema(parse("type T = " + text).statements[0].type);
 }
 function resolve(s, defs) {
-  return s?.$ref ? defs[s.$ref.split("/").at(-1)] : s;
+  const seen = new Set();
+  while (s?.$ref && !seen.has(s)) {
+    seen.add(s);
+    s = defs[s.$ref.split("/").at(-1)];
+  }
+  return s;
 }
 function document(name, c, entries) {
   const paths = Object.create(null);
