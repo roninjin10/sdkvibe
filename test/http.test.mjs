@@ -61,6 +61,23 @@ test(
     }
   },
 );
+test("resumed pagination rejects a repeated initial cursor", async (t) => {
+  const cursors = [];
+  const issue = { number: 1, title: "issue", state: "open" };
+  const opts = await server(t, (req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    cursors.push(url.searchParams.get("cursor"));
+    res.end(JSON.stringify({ items: [issue], nextCursor: "A" }));
+  });
+  const it = github(opts).issues.listAll({
+    path: { owner: "a", repo: "x" },
+    query: { cursor: "A" },
+  })[Symbol.asyncIterator]();
+  assert.deepEqual(await it.next(), { value: issue, done: false });
+  await assert.rejects(it.next(), { _tag: "Decode" });
+  assert.deepEqual(cursors, ["A"]);
+});
+
 test("keyed POST preserves key and body across retries, malformed payload fails closed", async (t) => {
   const requests = [];
   const opts = await server(t, async (req, res) => {

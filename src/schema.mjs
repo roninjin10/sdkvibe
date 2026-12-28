@@ -48,6 +48,7 @@ function fields(members) {
 }
 function models(source) {
   const defs = Object.create(null);
+  const bases = new Map();
   for (const node of parse(
     source.replace(
       /^(\s*(?:export\s+)?)schema\s+(?:error\s+)?(\w+)\s*\{/gm,
@@ -56,8 +57,31 @@ function models(source) {
   ).statements) {
     if (ts.isTypeAliasDeclaration(node))
       defs[node.name.text] = schema(node.type);
-    if (ts.isInterfaceDeclaration(node)) defs[node.name.text] = schema(node);
+    if (ts.isInterfaceDeclaration(node)) {
+      const model = schema(node);
+      defs[node.name.text] = model;
+      if (node.heritageClauses)
+        bases.set(model, node.heritageClauses[0].types);
+    }
   }
+  // Resolve after collecting declarations so bases can follow their children.
+  function expand(model) {
+    const parents = bases.get(model);
+    if (!parents) return model;
+    bases.delete(model);
+    const parts = parents
+      .map((p) => resolve(defs[p.expression.getText()], defs))
+      .filter((s) => s?.properties)
+      .map(expand);
+    parts.push(model);
+    model.properties = Object.assign(
+      Object.create(null),
+      ...parts.map((s) => s.properties),
+    );
+    model.required = [...new Set(parts.flatMap((s) => s.required))];
+    return model;
+  }
+  for (const model of bases.keys()) expand(model);
   return defs;
 }
 function shape(text) {
@@ -89,6 +113,8 @@ function document(name, c, entries) {
       op["x-pagination"] = { operationId: id, cursor: e.route.cursor, items };
     if (sse) op["x-sse-operation"] = id;
     if (shared) {
+      if (op.requestBody && !e.input.required.includes("body"))
+        op.requestBody.required = false;
       for (const param of op.parameters) {
         const part = param.in === "header" ? "headers" : param.in;
         if (
@@ -111,7 +137,9 @@ function document(name, c, entries) {
     for (const [part, s] of Object.entries(e.input.properties)) {
       if (part === "body")
         op.requestBody = {
-          required: e.input.required.includes(part),
+          required:
+            e.input.required.includes(part) &&
+            (!shared || op.requestBody?.required === true),
           content: { "application/json": { schema: s } },
         };
       else {

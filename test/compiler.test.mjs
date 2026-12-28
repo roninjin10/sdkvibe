@@ -23,6 +23,23 @@ for (const [n, lines] of Object.entries({
   });
 }
 
+test("success statuses cannot be declared as errors", () => {
+  for (const status of [200, 204, 299]) {
+    const source = [
+      'sdk Demo { baseUrl "https://example.test" }',
+      "resource notes {",
+      `endpoint GET "/" as read () -> string ! Problem @ ${status}`,
+      "}",
+    ].join("\n");
+    const { diagnostics, openapi } = lower({ source });
+    assert.deepEqual(
+      diagnostics.map(({ code, line }) => [code, line]),
+      [["SK1004", 3]],
+    );
+    assert.equal(openapi.paths["/"].get.responses[200].description, "Success");
+  }
+});
+
 test("retry and timeout limits are checked independently", () => {
   const check = (option, expected) => {
     const source = [
@@ -122,7 +139,7 @@ test("OpenAPI projects parameters, body, schemas, status codes and shared operat
   ]);
 });
 test("shared JSON and SSE routes require only common parameters in either order", () => {
-  const json = 'endpoint POST "/rooms/:id" as send (path: { id: string }, headers: { common: string; json: string }) -> string';
+  const json = 'endpoint POST "/rooms/:id" as send (path: { id: string }, headers: { common: string; json: string }, body: string) -> string';
   const stream = 'sse POST "/rooms/:id" as watch (path: { id: string }, headers: { common: string; stream: string }) -> number';
   for (const routes of [[json, stream], [stream, json]]) {
     const source = [
@@ -134,6 +151,10 @@ test("shared JSON and SSE routes require only common parameters in either order"
     const { diagnostics, openapi } = lower({ source });
     assert.deepEqual(diagnostics, []);
     const post = openapi.paths["/rooms/{id}"].post;
+    assert.deepEqual(post.requestBody, {
+      required: false,
+      content: { "application/json": { schema: { type: "string" } } },
+    });
     assert.deepEqual(
       post.parameters.map((p) => [p.in, p.name, p.required]).sort(),
       [
@@ -238,6 +259,63 @@ test("chained aliases resolve for path, query and header inputs", () => {
     ["SK1002"],
   );
 });
+function buildFixture(t, lines) {
+  const dir = fs.mkdtempSync("contract-");
+  t.after(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync("dist/" + dir, { recursive: true, force: true });
+  });
+  const sdk = dir + "/" + dir + ".sdk";
+  fs.writeFileSync(sdk, lines.join("\n"));
+  const result = spawnSync(process.execPath, ["bin/sdkvibe.mjs", "build", sdk], {
+    encoding: "utf8",
+  });
+  return { dir, result };
+}
+
+test("reject undeclared external types during packaging", (t) => {
+  const { result } = buildFixture(t, [
+    'export type Build = import("esbuild").BuildOptions',
+    'sdk Demo { baseUrl "https://example.test" }',
+  ]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Undeclared declaration dependency: esbuild/);
+});
+
+test("inherited response fields and application timeout errors", async (t) => {
+  const { dir, result } = buildFixture(t, [
+    "export interface Issue extends Base { title: string }",
+    "export interface Base { id: number }",
+    "export type Timeout = { message: string }",
+    'sdk Demo { baseUrl "https://example.test" retry { maxAttempts 3; baseDelay "0 ms"; retryOn [503] } }',
+    "resource issues {",
+    'endpoint GET "/" as get () -> Issue ! Timeout @ 400',
+    "}",
+  ]);
+  assert.equal(result.status, 0, result.stderr);
+  const doc = JSON.parse(read("dist/" + dir + "/openapi.json"));
+  const issue = doc.components.schemas.Issue;
+  assert.deepEqual(issue.required.sort(), ["id", "title"]);
+  assert.deepEqual(issue.properties.id, { type: "number" });
+  let status = 200;
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(status === 200 ? { title: "x" } : { message: "expired" }, {
+      status,
+    }),
+  );
+  const { createClient } = await import("../dist/" + dir + "/index.js");
+  const get = createClient().issues.get;
+  await assert.rejects(get({}), { _tag: "Decode" });
+  assert.equal(fetch.mock.callCount(), 1);
+  status = 400;
+  await assert.rejects(get({}), {
+    _tag: "Timeout",
+    status: 400,
+    body: { message: "expired" },
+  });
+  assert.equal(fetch.mock.callCount(), 2);
+});
+
 test("ship transitive TS declarations without depending on source paths", (t) => {
   const dir = fs.mkdtempSync("contract-");
   t.after(() => {

@@ -159,8 +159,8 @@ function lower({ source, fileName }) {
         route.idempotent = options.endsWith("true");
       }
       for (const item of errors?.split("|") ?? []) {
-        const p = /^\s*(\w+)\s*@\s*(\d+)\s*$/.exec(item);
-        if (!p || +p[2] < 100 || +p[2] > 599 || route.errors[p[2]])
+        const p = /^\s*(\w+)\s*@\s*([1345]\d{2})\s*$/.exec(item);
+        if (!p || route.errors[p[2]])
           fail(i, 1004, "Expected a unique HTTP error status");
         else route.errors[p[2]] = p[1];
       }
@@ -327,7 +327,7 @@ function lower({ source, fileName }) {
     const err = errors.length ? "__Errors" + i : "never";
     out[i] =
       kind === "paginate"
-        ? `effect ${head.replace("function ", "function* ")} { let cursor:string|undefined; const seen=new Set<string>(); while(true){ const page=try __S.call<{${r.items}:Array<${result}>,${r.cursor}?:string|null},${err}>(${call},cursor); for(const item of page.${r.items}) yield item; const next=page.${r.cursor}; if(!next) return; if(seen.has(next)) throw __S.repeated; seen.add(next); cursor=next; } }`
+        ? `effect ${head.replace("function ", "function* ")} { let cursor:string|undefined; const seen=try __S.pageCursors(i); while(true){ const page=try __S.call<{${r.items}:Array<${result}>,${r.cursor}?:string|null},${err}>(${call},cursor); for(const item of page.${r.items}) yield item; const next=page.${r.cursor}; if(!next) return; if(seen.has(next)) throw __S.repeated; seen.add(next); cursor=next; } }`
         : `${head}{ return __S.${r.sse ? "events" : "call"}<${result},${err}>(${call}) }`;
     if (errors.length) {
       out[i] += " type " + err + "=" + errors.join("|") + ";";

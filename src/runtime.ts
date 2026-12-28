@@ -206,15 +206,11 @@ function exchange<A>(
       if (result._tag === "Success") return result.success;
       const e = result.failure;
       const safe = r.idempotent || r.method === "GET" || r.method === "HEAD";
-      if (
-        !safe ||
-        n >= c.maxAttempts ||
-        !(
-          c.retryOn.includes(e.status) ||
-          e._tag === "Transport" ||
-          e._tag === "Timeout"
-        )
-      )
+      const retryable =
+        e.status === 0
+          ? e._tag === "Transport" || e._tag === "Timeout"
+          : c.retryOn.includes(e.status);
+      if (!safe || n >= c.maxAttempts || !retryable)
         return yield* Effect.fail(e);
       let delay = c.baseDelay * 2 ** (n - 1);
       if (c.respectRetryAfter && e.retryAfter) {
@@ -321,4 +317,14 @@ export function iterable<I, A, E>(
   return (input: I): AsyncIterable<A> =>
     Stream.toAsyncIterable(Stream.provide(fn(o, input), FetchHttpClient.layer));
 }
+export const pageCursors = (input: Input) =>
+  Effect.sync(() => {
+    const { query } = input;
+    const seen = new Set<string>();
+    if (query && Object.keys(query).includes("cursor")) {
+      const cursor = Reflect.get(query, "cursor");
+      if (cursor != null) seen.add(String(cursor));
+    }
+    return seen;
+  });
 export const repeated = new SdkError("Decode", 0, "Repeated cursor");
