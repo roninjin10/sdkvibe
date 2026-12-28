@@ -33,6 +33,7 @@
     "@types/node": "26.6.12"
   },
   "scripts": {
+    "bench": "node bench/lower.mjs",
     "build": "node bin/sdkvibe.mjs build examples/*.sdk",
     "test": "node --test test/*.test.mjs",
     "consumer": "bash test/consumer.sh"

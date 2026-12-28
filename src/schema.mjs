@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 const parse = (text) =>
   ts.createSourceFile("model.ts", text, ts.ScriptTarget.Latest, true);
 function schema(node) {

@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { ts } from "./typescript.cjs";
 import { models, shape, resolve, document } from "./schema.mjs";
 const q = JSON.stringify;
 function duration(s) {
