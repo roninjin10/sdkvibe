@@ -49,12 +49,14 @@ npm pack ./dist/tracker
 
 ## Consume it in plain TypeScript
 
-Install the tarball in a separate ESM project with `npm install /path/to/tracker-sdk-0.1.0.tgz`. Supply the URL of a service implementing the contract. The example domain is a placeholder.
+Install the tarball in a separate ESM project with `npm install /path/to/tracker-sdk-0.1.0.tgz`. Set `TRACKER_BASE_URL` to the base URL of a service implementing this contract and `TRACKER_KEY` to its bearer token. Both examples override the placeholder domain in `tracker.sdk`.
 
 ```ts
 import { createClient, isClientError } from "tracker-sdk"
 
-const client = createClient({ apiKey: process.env.TRACKER_KEY })
+const baseUrl = process.env.TRACKER_BASE_URL
+if (!baseUrl) throw new Error("Set TRACKER_BASE_URL to your tracker service URL")
+const client = createClient({ baseUrl, apiKey: process.env.TRACKER_KEY })
 try {
   const issue = await client.issues.get({ path: { id: 7 } })
   console.log(issue.title)
@@ -74,7 +76,10 @@ import { Effect } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { createEffectClient } from "tracker-sdk"
 
-const request = createEffectClient().issues.get({ path: { id: 7 } })
+const baseUrl = process.env.TRACKER_BASE_URL
+if (!baseUrl) throw new Error("Set TRACKER_BASE_URL to your tracker service URL")
+const client = createEffectClient({ baseUrl, apiKey: process.env.TRACKER_KEY })
+const request = client.issues.get({ path: { id: 7 } })
 const issue = await Effect.runPromise(Effect.provide(request, FetchHttpClient.layer))
 ```
 
