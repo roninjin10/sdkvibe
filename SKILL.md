@@ -13,3 +13,10 @@ Use Node 26.15.1. Run `npm ci` in the source checkout and use `node bin/sdkvibe.
 4. Use `paginate` for JSON cursor envelopes and `sse` for JSON data events. Pass a signal to long-running calls. Test early exit and interruption.
 5. Run `sdkvibe check file.sdk`, then `sdkvibe build file.sdk`. Inspect `sdkvibe lower file.sdk` for line-level debugging and `sdkvibe openapi file.sdk` for contract review.
 6. Pack the directory under `dist/`. Test from a separate stock TypeScript project with strict declaration checking. In this repository run `npm run build && npm test && npm run consumer`. Never ask consumers to install VibeLang.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A required path field must match the URL placeholder. The compiler reports `SK1002`. [Test](test/docs.test.mjs#L23)
+<!-- tests 93ddfb5f1a65a84f2f775e2fb057f8949d6947973fe339065c0a97cb587010f1 -->
+<!-- /smithers:examples -->

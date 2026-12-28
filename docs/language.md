@@ -85,3 +85,10 @@ The output includes bundled ESM, `index.d.ts`, its `index.d.vibe.ts` companion, 
 | SK1006 | Require a string Idempotency-Key header on an idempotent mutation |
 
 Import `lower` from `sdkvibe/compiler`. It takes `{ fileName, source }` and returns `{ code, diagnostics, segments, openapi }` without I/O. Each segment contains `source` and `lowered` ranges with one-based line and column and a UTF-16 length. Unchanged lines and copied input, result and error types have mappings. Generated-only positions fall back to column one. This follows the [VIP-84 proposal](https://github.com/smithersai/vibelang/blob/vibe/docs/design/vips/0084-project-file-types.md). The CLI performs staging and mapping itself. No editor extension or patched consumer compiler is involved.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A required path field must match the URL placeholder. The compiler reports `SK1002`. [Test](../test/docs.test.mjs#L23)
+<!-- tests 93ddfb5f1a65a84f2f775e2fb057f8949d6947973fe339065c0a97cb587010f1 -->
+<!-- /smithers:examples -->
