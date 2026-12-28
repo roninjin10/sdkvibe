@@ -89,6 +89,6 @@ Import `lower` from `sdkvibe/compiler`. It takes `{ fileName, source }` and retu
 ## Tested diagnostic
 
 <!-- smithers:examples -->
-- A required path field must match the URL placeholder. The compiler reports `SK1002`. [Test](../test/docs.test.mjs#L23)
+- A required path field must match the URL placeholder. The compiler reports `SK1002`. [Test](https://github.com/roninjin10/sdkvibe/blob/main/test/docs.test.mjs#L23)
 <!-- tests 93ddfb5f1a65a84f2f775e2fb057f8949d6947973fe339065c0a97cb587010f1 -->
 <!-- /smithers:examples -->
