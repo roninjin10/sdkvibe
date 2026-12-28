@@ -35,6 +35,7 @@
   "scripts": {
     "bench": "node bench/lower.mjs",
     "build": "node bin/sdkvibe.mjs build examples/*.sdk",
+    "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
     "consumer": "bash test/consumer.sh"
   }
