@@ -66,10 +66,15 @@ function starts(source) {
       t <= K.LastKeyword
         ? K.Identifier
         : t;
-    if (kind === K.OpenParenToken) parens.push(headers.has(previous));
-    if (kind === K.CloseParenToken) regex = parens.pop() === true;
-    // `of` is an operator after a value and an identifier elsewhere.
-    else if (kind === K.OfKeyword) regex = !regex;
+    if (kind === K.OpenParenToken)
+      parens.push(headers.has(previous) ? previous : K.Unknown);
+    if (kind === K.CloseParenToken) regex = !!parens.pop();
+    // In "for (const of of /re/...)", only the second of is a separator.
+    else if (kind === K.OfKeyword)
+      regex =
+        parens.at(-1) === K.ForKeyword &&
+        !regex &&
+        ![K.ConstKeyword, K.LetKeyword, K.VarKeyword].includes(previous);
     // Prefix and postfix forms keep the state; a `!` on a new line is prefix.
     else if (kind === K.ExclamationToken)
       regex = regex || scan.hasPrecedingLineBreak();
