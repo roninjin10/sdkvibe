@@ -19,44 +19,69 @@ function starts(source) {
   const K = ts.SyntaxKind,
     positions = new Set(),
     templates = [],
-    // An expression must follow these tokens, so a slash starts a regex.
+    parens = [],
+    // Punctuation expects an operand unless it can end a value. `}` stays a
+    // value end: telling a block from an object needs a parse.
+    closers = new Set([K.CloseBraceToken, K.CloseBracketToken]),
+    // An expression can follow these other tokens, so a slash starts a regex.
     operand = new Set([
-      K.EqualsToken,
-      K.EqualsEqualsToken,
-      K.EqualsEqualsEqualsToken,
-      K.ExclamationEqualsToken,
-      K.ExclamationEqualsEqualsToken,
-      K.PlusToken,
-      K.MinusToken,
-      K.ThrowKeyword,
-      K.SemicolonToken,
+      K.TemplateHead,
+      K.TemplateMiddle,
       K.ReturnKeyword,
-      K.OpenParenToken,
-      K.CommaToken,
-      K.EqualsGreaterThanToken,
-      K.OpenBracketToken,
-      K.ColonToken,
-      K.QuestionToken,
-      K.ExclamationToken,
-      K.AmpersandAmpersandToken,
-      K.BarBarToken,
-      K.QuestionQuestionToken,
+      K.ThrowKeyword,
+      K.ElseKeyword,
+      K.DoKeyword,
+      K.CaseKeyword,
+      K.DefaultKeyword,
+      K.TypeOfKeyword,
+      K.VoidKeyword,
+      K.DeleteKeyword,
+      K.InKeyword,
+      K.InstanceOfKeyword,
+      K.NewKeyword,
+      K.AwaitKeyword,
+      K.YieldKeyword,
+    ]),
+    // The closing parenthesis of a control header introduces a statement.
+    headers = new Set([
+      K.IfKeyword,
+      K.WhileKeyword,
+      K.ForKeyword,
+      K.WithKeyword,
     ]);
   let depth = 0,
+    regex = true,
     previous;
   for (let t; (t = scan.scan()) !== K.EndOfFileToken;) {
-    if (
-      (t === K.SlashToken || t === K.SlashEqualsToken) &&
-      (previous === undefined || operand.has(previous))
-    )
+    if ((t === K.SlashToken || t === K.SlashEqualsToken) && regex)
       t = scan.reScanSlashToken();
-    // After a postfix non-null `!`, a slash still means division.
-    if (t !== K.ExclamationToken || operand.has(previous)) previous = t;
-    if (t === K.TemplateHead) templates.push(depth);
     if (t === K.CloseBraceToken && templates.at(-1) === depth) {
-      if (scan.reScanTemplateToken(false) === K.TemplateTail) templates.pop();
-      continue;
+      t = scan.reScanTemplateToken(false);
+      if (t === K.TemplateTail) templates.pop();
     }
+    // Keywords after `.` or `?.` are property names.
+    const kind =
+      (previous === K.DotToken || previous === K.QuestionDotToken) &&
+      t >= K.FirstKeyword &&
+      t <= K.LastKeyword
+        ? K.Identifier
+        : t;
+    if (kind === K.OpenParenToken) parens.push(headers.has(previous));
+    if (kind === K.CloseParenToken) regex = parens.pop() === true;
+    // `of` is an operator after a value and an identifier elsewhere.
+    else if (kind === K.OfKeyword) regex = !regex;
+    // Prefix and postfix forms keep the state; a `!` on a new line is prefix.
+    else if (kind === K.ExclamationToken)
+      regex = regex || scan.hasPrecedingLineBreak();
+    else if (kind !== K.PlusPlusToken && kind !== K.MinusMinusToken)
+      regex =
+        operand.has(kind) ||
+        (kind >= K.FirstPunctuation &&
+          kind <= K.LastPunctuation &&
+          !closers.has(kind));
+    // Keep `for` as the header keyword in `for await (`.
+    if (previous !== K.ForKeyword || kind !== K.AwaitKeyword) previous = kind;
+    if (t === K.TemplateHead) templates.push(depth);
     if (
       !depth &&
       !templates.length &&
