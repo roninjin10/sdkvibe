@@ -8,8 +8,26 @@ function duration(s) {
     ? +m[1] * (/^s/.test(m[2]) ? 1000 : /^(m|minutes?)$/.test(m[2]) ? 60000 : 1)
     : NaN;
 }
+// A slash after } can start a statement or divide an object. After >
+// it can follow a comparison or a type assertion. Ask the TypeScript
+// parser once per source, and only if we encounter an ambiguous slash.
+function regexOffsets(source) {
+  const file = ts.createSourceFile("input.ts", source, ts.ScriptTarget.Latest);
+  const offsets = new Set();
+  const pending = [file];
+  while (pending.length) {
+    const node = pending.pop();
+    if (ts.isRegularExpressionLiteral(node)) offsets.add(node.getStart(file));
+    else ts.forEachChild(node, (child) => {
+      pending.push(child);
+    });
+  }
+  return offsets;
+}
+
 // Use scanner trivia boundaries so declarations in comments and strings stay inert.
 function starts(source) {
+  let regexes;
   const scan = ts.createScanner(
     ts.ScriptTarget.Latest,
     true,
@@ -53,8 +71,13 @@ function starts(source) {
     regex = true,
     previous;
   for (let t; (t = scan.scan()) !== K.EndOfFileToken;) {
-    if ((t === K.SlashToken || t === K.SlashEqualsToken) && regex)
-      t = scan.reScanSlashToken();
+    if (t === K.SlashToken || t === K.SlashEqualsToken) {
+      const ambiguous = previous === K.CloseBraceToken || previous === K.GreaterThanToken;
+      const startsRegex = ambiguous
+        ? (regexes ??= regexOffsets(source)).has(scan.getTokenPos())
+        : regex;
+      if (startsRegex) t = scan.reScanSlashToken();
+    }
     if (t === K.CloseBraceToken && templates.at(-1) === depth) {
       t = scan.reScanTemplateToken(false);
       if (t === K.TemplateTail) templates.pop();
